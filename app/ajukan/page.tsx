@@ -580,7 +580,7 @@ function AjukanContent() {
                 <input
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
-                  placeholder="Andi Pratama"
+                  placeholder="Chenia Nofiansha"
                   style={inputStyle(kurangNama)}
                 />
                 {kurangNama && (

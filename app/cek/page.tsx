@@ -237,7 +237,7 @@ export default function CekPage() {
             <input
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              placeholder="Ketik nama kamu... contoh: Andi"
+              placeholder="Ketik nama kamu... contoh: Chenia"
               style={{
                 flex: 1,
                 minWidth: 200,
