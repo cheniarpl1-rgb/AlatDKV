@@ -2,7 +2,59 @@
 
 import Link from "next/link";
 
+const ALAT = [
+  {
+    id: "canon-2000d",
+    nama: "Kamera 2000D",
+    kat: "Kamera",
+    desc: "DSLR • 24.1 MP • Full HD",
+    img: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=800&q=80",
+    stok: 5,
+  },
+  {
+    id: "a6400",
+    nama: "Kamera A6400",
+    kat: "Kamera",
+    desc: "Mirrorless • 4K • AF Cepat",
+    img: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&q=80",
+    stok: 3,
+  },
+  {
+    id: "led-panel",
+    nama: "Lampu LED Panel 2x",
+    kat: "Pencahayaan",
+    desc: "LED Panel • + Tripod",
+    img: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800&q=80",
+    stok: 8,
+  },
+  {
+    id: "ring-light",
+    nama: "Ring Light 18 inch",
+    kat: "Pencahayaan",
+    desc: "Siap Pakai • Lab DKV",
+    img: "https://www.hypop.com.au/cdn/shop/products/19-portable-led-beauty-ring-light-sephora-6_b3965a02-9f2f-4693-ad2f-2b5718d19d15.jpg?v=1704494001&width=732",
+    stok: 6,
+  },
+  {
+    id: "rode-go",
+    nama: "Mikrofon Wireless GO",
+    kat: "Audio",
+    desc: "Jernih • Plug & Play",
+    img: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&q=80",
+    stok: 4,
+  },
+  {
+    id: "boya-m1",
+    nama: "Mikrofon M1",
+    kat: "Audio",
+    desc: "Jernih • Plug & Play",
+    img: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&q=80",
+    stok: 10,
+  },
+];
+
 export default function Beranda() {
+  const tampil = ALAT.slice(0, 6);
   return (
     <div
       style={{
@@ -339,6 +391,135 @@ export default function Beranda() {
         </div>
       </div>
 
+      {/* DAFTAR ALAT - TANPA KOTAK GEDE, CUMA KOTAK ALATNYA */}
+      <div style={{ marginTop: 30 }}>
+        <div style={{ padding: "4px 0 0" }}>
+          <div style={{ textAlign: "center" }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 900,
+                letterSpacing: "3px",
+                color: "#F97316",
+              }}
+            >
+              DAFTAR ALAT
+            </div>
+            <h2
+              style={{
+                margin: "8px 0 0",
+                fontSize: 30,
+                fontWeight: 900,
+                color: "#1F2937",
+                letterSpacing: "-1px",
+              }}
+            >
+              Alat Tersedia,{" "}
+              <span
+                style={{
+                  background: "linear-gradient(90deg, #F97316, #059669)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
+                Siap Dipinjam
+              </span>
+            </h2>
+            <p style={{ margin: "8px 0 0", fontSize: 14, color: "#6B7280" }}>
+              Stok realtime dari lab. Klik alat untuk lihat detail & ajukan.
+            </p>
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+              gap: 14,
+              marginTop: 20,
+            }}
+          >
+            {tampil.map((a) => (
+              <Link
+                key={a.id}
+                href={`/alat/${a.id}`}
+                style={{ textDecoration: "none" }}
+              >
+                <div
+                  style={{
+                    background: "white",
+                    borderRadius: 20,
+                    border: "1px solid #E5E7EB",
+                    overflow: "hidden",
+                    boxShadow: "0 14px 24px rgba(0,0,0,.08)",
+                    textAlign: "center",
+                  }}
+                >
+                  <div style={{ height: 170, overflow: "hidden" }}>
+                    <img
+                      src={a.img}
+                      alt={a.nama}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
+                    />
+                  </div>
+                  <div style={{ padding: "14px 14px 16px" }}>
+                    <div
+                      style={{
+                        fontWeight: 900,
+                        fontSize: 17,
+                        color: "#1F2937",
+                      }}
+                    >
+                      {a.nama}
+                    </div>
+                    <div
+                      style={{ fontSize: 12, color: "#78716C", marginTop: 4 }}
+                    >
+                      {a.desc}
+                    </div>
+                    <div
+                      style={{
+                        display: "inline-block",
+                        marginTop: 12,
+                        background: a.stok > 0 ? "#059669" : "#DC2626",
+                        color: "white",
+                        padding: "5px 12px",
+                        borderRadius: 999,
+                        fontSize: 11,
+                        fontWeight: 900,
+                      }}
+                    >
+                      {a.stok > 0 ? `Stok: ${a.stok}` : "Habis"}
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div style={{ textAlign: "center", marginTop: 20 }}>
+            <Link
+              href="/alat"
+              style={{
+                background: "#1F2937",
+                color: "white",
+                padding: "12px 22px",
+                borderRadius: 999,
+                fontWeight: 900,
+                fontSize: 13,
+                textDecoration: "none",
+                display: "inline-block",
+              }}
+            >
+              Lihat Semua Alat →
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <div
         style={{
           marginTop: 30,
@@ -452,7 +633,6 @@ export default function Beranda() {
                   fontSize: 18,
                   color: "#1F2937",
                   marginTop: 14,
-                  letterSpacing: "-0.4px",
                 }}
               >
                 Pilih Alat
@@ -529,7 +709,6 @@ export default function Beranda() {
                   fontSize: 18,
                   color: "#1F2937",
                   marginTop: 14,
-                  letterSpacing: "-0.4px",
                 }}
               >
                 Isi Form 30 Detik
@@ -605,7 +784,6 @@ export default function Beranda() {
                   fontSize: 18,
                   color: "#1F2937",
                   marginTop: 14,
-                  letterSpacing: "-0.4px",
                 }}
               >
                 Ambil di Lab DKV
@@ -636,157 +814,6 @@ export default function Beranda() {
                 LANGKAH 3
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        style={{
-          marginTop: 14,
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 12,
-        }}
-      >
-        <div
-          style={{
-            background: "white",
-            borderRadius: 20,
-            border: "1px solid #E5E7EB",
-            padding: "20px 18px",
-            boxShadow: "0 12px 22px rgba(0,0,0,.08)",
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              margin: "0 auto",
-              borderRadius: 16,
-              background: "linear-gradient(135deg, #FFF7ED, #FFEDD5)",
-              border: "1px solid #FED7AA",
-              display: "grid",
-              placeItems: "center",
-              fontSize: 26,
-            }}
-          >
-            ⚡
-          </div>
-          <div
-            style={{
-              fontWeight: 900,
-              fontSize: 17,
-              color: "#1F2937",
-              marginTop: 12,
-              letterSpacing: "-0.3px",
-            }}
-          >
-            30 Detik Beres
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: "#6B7280",
-              marginTop: 5,
-              lineHeight: 1.6,
-            }}
-          >
-            Nggak perlu isi kertas, nggak perlu antri. Dari HP aja.
-          </div>
-        </div>
-        <div
-          style={{
-            background: "white",
-            borderRadius: 20,
-            border: "1px solid #E5E7EB",
-            padding: "20px 18px",
-            boxShadow: "0 12px 22px rgba(0,0,0,.08)",
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              margin: "0 auto",
-              borderRadius: 16,
-              background: "linear-gradient(135deg, #ECFDF5, #D1FAE5)",
-              border: "1px solid #A7F3D0",
-              display: "grid",
-              placeItems: "center",
-              fontSize: 26,
-            }}
-          >
-            📦
-          </div>
-          <div
-            style={{
-              fontWeight: 900,
-              fontSize: 17,
-              color: "#1F2937",
-              marginTop: 12,
-              letterSpacing: "-0.3px",
-            }}
-          >
-            Stok Realtime
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: "#6B7280",
-              marginTop: 5,
-              lineHeight: 1.6,
-            }}
-          >
-            Keliatan mana yang masih tersedia, mana yang lagi dipinjam.
-          </div>
-        </div>
-        <div
-          style={{
-            background: "white",
-            borderRadius: 20,
-            border: "1px solid #E5E7EB",
-            padding: "20px 18px",
-            boxShadow: "0 12px 22px rgba(0,0,0,.08)",
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              margin: "0 auto",
-              borderRadius: 16,
-              background: "linear-gradient(135deg, #EFF6FF, #DBEAFE)",
-              border: "1px solid #BFDBFE",
-              display: "grid",
-              placeItems: "center",
-              fontSize: 26,
-            }}
-          >
-            ✅
-          </div>
-          <div
-            style={{
-              fontWeight: 900,
-              fontSize: 17,
-              color: "#1F2937",
-              marginTop: 12,
-              letterSpacing: "-0.3px",
-            }}
-          >
-            Admin Cepet ACC
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: "#6B7280",
-              marginTop: 5,
-              lineHeight: 1.6,
-            }}
-          >
-            Pengajuan langsung masuk dashboard admin, nggak nyangkut.
           </div>
         </div>
       </div>

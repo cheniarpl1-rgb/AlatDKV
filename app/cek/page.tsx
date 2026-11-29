@@ -1,8 +1,12 @@
-// app/cek/page.tsx - KODE LENGKAP - Kartu dibuat NONJOL, nggak nyatu lagi sama latar
-
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
 
 type Pengajuan = {
   id: number;
@@ -10,77 +14,81 @@ type Pengajuan = {
   kelas: string;
   alat: string;
   tanggal: string;
+  tanggal_kembali?: string;
   keperluan?: string;
   status: string;
-  createdAt?: string;
 };
 
-function CekContent() {
+export default function CekPage() {
   const [nama, setNama] = useState("");
-  const [sudahCek, setSudahCek] = useState(false);
   const [hasil, setHasil] = useState<Pengajuan[]>([]);
+  const [sudahCek, setSudahCek] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const cek = () => {
+  const cek = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nama.trim()) return;
+    setLoading(true);
     setSudahCek(true);
-    if (!nama.trim()) {
-      setHasil([]);
-      return;
-    }
-    const semua: Pengajuan[] = JSON.parse(
-      localStorage.getItem("pengajuan") || "[]",
-    );
-    const ketemu = semua.filter((p) =>
-      p.nama.toLowerCase().includes(nama.toLowerCase().trim()),
-    );
-    setHasil(ketemu);
+    // Cari nama mirip-mirip, nggak harus persis kapitalnya
+    const { data } = await supabase
+      .from("peminjaman")
+      .select("*")
+      .ilike("nama", `%${nama.trim()}%`)
+      .order("id", { ascending: false });
+    setHasil((data as Pengajuan[]) || []);
+    setLoading(false);
   };
 
-  const hapus = (id: number) => {
-    if (!confirm("Yakin mau hapus pengajuan ini?")) return;
-    const semua: Pengajuan[] = JSON.parse(
-      localStorage.getItem("pengajuan") || "[]",
-    );
-    const sisa = semua.filter((p) => p.id !== id);
-    localStorage.setItem("pengajuan", JSON.stringify(sisa));
-    setHasil(hasil.filter((p) => p.id !== id));
-  };
-
-  const badgeStatus = (status: string) => {
-    const s = status.toLowerCase();
-    if (s.includes("acc") || s.includes("disetujui") || s.includes("diambil")) {
+  const warnaStatus = (s: string) => {
+    if (s === "Menunggu")
+      return {
+        bg: "#FFFBEB",
+        color: "#92400E",
+        border: "#FDE68A",
+        teks: "⏳ Menunggu - Sabar ya, admin lagi cek!",
+      };
+    if (s === "Di-ACC")
       return {
         bg: "#ECFDF5",
         color: "#047857",
         border: "#A7F3D0",
-        teks: "✅ " + status,
+        teks: "✅ Di-ACC - Boleh diambil di Lab DKV!",
       };
-    }
-    if (s.includes("tolak") || s.includes("ditolak")) {
+    if (s === "Dipinjam")
+      return {
+        bg: "#EFF6FF",
+        color: "#1D4ED8",
+        border: "#BFDBFE",
+        teks: "📦 Sedang Dipinjam - Jangan lupa balikin tepat waktu!",
+      };
+    if (s === "Dikembalikan")
+      return {
+        bg: "#ECFDF5",
+        color: "#047857",
+        border: "#A7F3D0",
+        teks: "✅ Sudah Dikembalikan - Makasih!",
+      };
+    if (s === "Ditolak")
       return {
         bg: "#FEF2F2",
         color: "#DC2626",
         border: "#FECACA",
-        teks: "❌ " + status,
+        teks: "❌ Ditolak - Coba ajukan alat / tanggal lain!",
       };
-    }
-    return {
-      bg: "#FFFBEB",
-      color: "#92400E",
-      border: "#FDE68A",
-      teks: "⏳ " + status,
-    };
+    return { bg: "#F3F4F6", color: "#374151", border: "#E5E7EB", teks: s };
   };
 
   return (
     <div style={{ maxWidth: 1120, margin: "0 auto", padding: "6px 16px 16px" }}>
-      {/* HERO - SAMA */}
+      {/* HERO - SAMA PERSIS KAYAK SCREENSHOT */}
       <div
         style={{
           display: "flex",
           gap: 18,
           alignItems: "center",
           flexWrap: "wrap",
-          padding: "8px 4px 14px",
+          padding: "8px 4px 12px",
         }}
       >
         <div style={{ flex: 1, minWidth: 260 }}>
@@ -96,7 +104,6 @@ function CekContent() {
               fontSize: 11,
               fontWeight: 800,
               border: "1px solid #E5E7EB",
-              boxShadow: "0 4px 12px rgba(0,0,0,.08)",
             }}
           >
             <span
@@ -117,10 +124,10 @@ function CekContent() {
               fontWeight: 900,
               letterSpacing: "-1.5px",
               color: "#1F2937",
-              textShadow: "0 2px 0 rgba(255,255,255,.6)",
             }}
           >
-            Cek Status{" "}
+            Cek Status,
+            <br />
             <span
               style={{
                 background: "linear-gradient(90deg, #F97316, #059669)",
@@ -143,19 +150,17 @@ function CekContent() {
             Masukin nama kamu, langsung keliatan udah di-ACC / belum!
           </p>
         </div>
-        {/* Kartu kanan - dibikin nonjol juga */}
         <div
           style={{
             width: 330,
             maxWidth: "100%",
             background: "white",
             borderRadius: 14,
-            border: "1.5px solid white",
-            outline: "1px solid #E5E7EB",
+            border: "1px solid #E5E7EB",
             padding: "12px 14px",
-            boxShadow: "0 12px 24px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.06)",
+            boxShadow: "0 6px 16px rgba(0,0,0,.05)",
             display: "flex",
-            gap: 12,
+            gap: 14,
             alignItems: "center",
           }}
         >
@@ -171,45 +176,32 @@ function CekContent() {
                 marginTop: 3,
               }}
             >
-              <span style={{ color: "#92400E", fontWeight: 800 }}>
-                ⏳ Menunggu
-              </span>{" "}
-              •{" "}
-              <span style={{ color: "#047857", fontWeight: 800 }}>
-                ✅ Di-ACC
-              </span>{" "}
-              •{" "}
-              <span style={{ color: "#DC2626", fontWeight: 800 }}>
-                ❌ Ditolak
-              </span>
+              ⏳ <b style={{ color: "#92400E" }}>Menunggu</b> • ✅{" "}
+              <b style={{ color: "#047857" }}>Di-ACC</b> • ❌{" "}
+              <b style={{ color: "#DC2626" }}>Ditolak</b>
             </div>
           </div>
           <span style={{ fontSize: 22 }}>🔍</span>
         </div>
       </div>
 
-      {/* KARTU UTAMA - INI YANG DIBIKIN NONJOL */}
+      {/* FORM CARI */}
       <div
         style={{
-          maxWidth: 720,
+          maxWidth: 760,
           margin: "0 auto",
-          background: "#FFFFFF",
-          borderRadius: 20,
-          border: "1.5px solid #FFFFFF",
-          outline: "1px solid #D1D5DB",
-          boxShadow:
-            "0 24px 48px rgba(0,0,0,.16), 0 8px 16px rgba(249,115,22,.08), 0 0 0 1px rgba(255,255,255,.8)",
+          background: "white",
+          borderRadius: 18,
+          border: "1px solid #E5E7EB",
+          boxShadow: "0 10px 24px rgba(0,0,0,.07)",
           overflow: "hidden",
-          transform: "translateY(0)",
         }}
       >
-        {/* Kepala kartu - gradasi lebih kentara + garis bawah tegas */}
         <div
           style={{
-            background:
-              "linear-gradient(90deg, #FFF7ED 0%, #ECFDF5 60%, #FEF9C3 100%)",
-            padding: "13px 18px",
-            borderBottom: "2px solid #E5E7EB",
+            background: "linear-gradient(90deg, #FFF7ED, #ECFDF5)",
+            padding: "12px 16px",
+            borderBottom: "1px solid #E5E7EB",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -220,87 +212,74 @@ function CekContent() {
           </div>
           <span
             style={{
-              background: "white",
-              border: "1px solid #D1D5DB",
-              boxShadow: "0 2px 6px rgba(0,0,0,.06)",
-              padding: "5px 10px",
-              borderRadius: 999,
               fontSize: 11,
-              fontWeight: 800,
+              fontWeight: 900,
+              background: "white",
+              border: "1px solid #E5E7EB",
+              padding: "4px 10px",
+              borderRadius: 999,
               color: "#374151",
             }}
           >
             {sudahCek ? `${hasil.length} ketemu` : "Belum dicek"}
           </span>
         </div>
-
-        <div
+        <form
+          onSubmit={cek}
           style={{
-            padding: "16px 18px",
+            padding: "14px 16px",
             display: "flex",
             flexDirection: "column",
-            gap: 12,
-            background: "white",
+            gap: 10,
           }}
         >
-          {/* Search - input dibikin nonjol: border tegas + bayangan */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              cek();
-            }}
-            style={{ display: "flex", gap: 8 }}
-          >
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input
               value={nama}
               onChange={(e) => setNama(e.target.value)}
               placeholder="Ketik nama kamu... contoh: Andi"
               style={{
                 flex: 1,
-                padding: "12px 16px",
+                minWidth: 200,
+                padding: "10px 14px",
                 borderRadius: 999,
-                border: "1.5px solid #D1D5DB",
+                border: "1px solid #E5E7EB",
                 outline: "none",
                 fontSize: 13,
-                background: "#FFFFFF",
+                background: "#F9FAFB",
                 color: "#1F2937",
-                boxSizing: "border-box",
-                boxShadow: "inset 0 2px 6px rgba(0,0,0,.05)",
               }}
             />
             <button
               type="submit"
+              disabled={loading}
               style={{
-                background: "#F97316",
+                background: loading ? "#9CA3AF" : "#F97316",
                 color: "white",
                 border: "none",
-                padding: "12px 22px",
+                padding: "10px 22px",
                 borderRadius: 999,
                 fontWeight: 900,
                 fontSize: 13,
                 cursor: "pointer",
-                boxShadow:
-                  "0 6px 16px rgba(249,115,22,.40), 0 2px 4px rgba(0,0,0,.10)",
-                flexShrink: 0,
+                boxShadow: "0 5px 12px rgba(249,115,22,.30)",
               }}
             >
-              Cek →
+              {loading ? "Nyari..." : "Cek →"}
             </button>
-          </form>
+          </div>
 
-          {/* Belum cek - kotak dalemnya juga dibikin kontras */}
-          {!sudahCek && (
+          {!sudahCek ? (
             <div
               style={{
                 background: "#F9FAFB",
-                border: "1.5px solid #E5E7EB",
-                borderRadius: 12,
+                border: "1px solid #E5E7EB",
+                borderRadius: 10,
                 padding: "14px",
                 textAlign: "center",
                 fontSize: 12,
                 color: "#6B7280",
                 lineHeight: 1.6,
-                boxShadow: "inset 0 1px 3px rgba(0,0,0,.04)",
               }}
             >
               Ketik namamu di atas, terus pencet{" "}
@@ -311,190 +290,109 @@ function CekContent() {
                 Lihat alat dulu →
               </a>
             </div>
-          )}
-
-          {/* Hasil ketemu - kartu hasil dibikin nonjol juga */}
-          {sudahCek && hasil.length > 0 && (
+          ) : hasil.length === 0 ? (
+            <div
+              style={{
+                background: "#FFFBEB",
+                border: "1px solid #FDE68A",
+                borderRadius: 10,
+                padding: "14px",
+                textAlign: "center",
+                fontSize: 12,
+                color: "#92400E",
+                lineHeight: 1.6,
+              }}
+            >
+              😅 Nggak ketemu pengajuan atas nama <b>{nama}</b>.<br />
+              Coba cek lagi ejaan namanya, atau{" "}
+              <a href="/ajukan" style={{ color: "#F97316", fontWeight: 800 }}>
+                ajukan dulu →
+              </a>
+            </div>
+          ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {hasil.map((p) => {
-                const b = badgeStatus(p.status);
+                const w = warnaStatus(p.status);
                 return (
                   <div
                     key={p.id}
                     style={{
-                      border: "1.5px solid #E5E7EB",
+                      border: "1px solid #E5E7EB",
                       borderRadius: 14,
                       padding: "12px 14px",
-                      background: "#FFFFFF",
-                      boxShadow: "0 4px 12px rgba(0,0,0,.06)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 10,
-                      alignItems: "flex-start",
-                      flexWrap: "wrap",
+                      background: "white",
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: 200 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 8,
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontWeight: 900,
-                            fontSize: 14,
-                            color: "#1F2937",
-                          }}
-                        >
-                          {p.nama}
-                        </span>
-                        <span
-                          style={{
-                            background: b.bg,
-                            color: b.color,
-                            border: `1px solid ${b.border}`,
-                            fontSize: 11,
-                            fontWeight: 900,
-                            padding: "3px 9px",
-                            borderRadius: 999,
-                          }}
-                        >
-                          {b.teks}
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          color: "#4B5563",
-                          marginTop: 6,
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        <div>
-                          🎬 <b>{p.alat}</b> • 🏫 {p.kelas} • 📅 {p.tanggal}
-                        </div>
-                        {p.keperluan && (
-                          <div style={{ color: "#6B7280" }}>
-                            📝 {p.keperluan}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => hapus(p.id)}
+                    <div
                       style={{
-                        background: "white",
-                        border: "1.5px solid #E5E7EB",
-                        color: "#DC2626",
-                        padding: "7px 10px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 800,
-                        cursor: "pointer",
-                        boxShadow: "0 2px 6px rgba(0,0,0,.05)",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        flexWrap: "wrap",
+                        alignItems: "center",
                       }}
                     >
-                      Hapus
-                    </button>
+                      <div
+                        style={{
+                          fontWeight: 900,
+                          fontSize: 14,
+                          color: "#1F2937",
+                        }}
+                      >
+                        🎬 {p.alat}
+                      </div>
+                      <span
+                        style={{
+                          background: w.bg,
+                          color: w.color,
+                          border: `1px solid ${w.border}`,
+                          fontSize: 11,
+                          fontWeight: 900,
+                          padding: "4px 10px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        {p.status}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "#4B5563",
+                        marginTop: 6,
+                        lineHeight: 1.6,
+                      }}
+                    >
+                      <div>
+                        👤 {p.nama} • 🏫 {p.kelas}
+                      </div>
+                      <div>
+                        📅 {p.tanggal}
+                        {p.tanggal_kembali ? ` → ${p.tanggal_kembali}` : ""}
+                      </div>
+                      {p.keperluan && <div>📝 {p.keperluan}</div>}
+                    </div>
+                    <div
+                      style={{
+                        background: w.bg,
+                        border: `1px solid ${w.border}`,
+                        borderRadius: 10,
+                        padding: "8px 12px",
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: w.color,
+                        marginTop: 8,
+                      }}
+                    >
+                      {w.teks}
+                    </div>
                   </div>
                 );
               })}
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <a
-                  href="/ajukan"
-                  style={{
-                    background: "#F97316",
-                    color: "white",
-                    padding: "10px 16px",
-                    borderRadius: 999,
-                    fontWeight: 800,
-                    fontSize: 12,
-                    textDecoration: "none",
-                    boxShadow: "0 4px 12px rgba(249,115,22,.30)",
-                  }}
-                >
-                  📝 Ajukan Lagi →
-                </a>
-                <a
-                  href="/alat"
-                  style={{
-                    background: "white",
-                    color: "#1F2937",
-                    padding: "10px 16px",
-                    borderRadius: 999,
-                    fontWeight: 800,
-                    fontSize: 12,
-                    textDecoration: "none",
-                    border: "1.5px solid #D1D5DB",
-                  }}
-                >
-                  Lihat Alat
-                </a>
-              </div>
             </div>
           )}
-
-          {/* Hasil nggak ketemu */}
-          {sudahCek && nama.trim() && hasil.length === 0 && (
-            <div
-              style={{
-                background: "#FFFBEB",
-                border: "1.5px solid #FDE68A",
-                borderRadius: 12,
-                padding: "14px",
-                textAlign: "center",
-                boxShadow: "0 4px 10px rgba(0,0,0,.04)",
-              }}
-            >
-              <div style={{ fontSize: 22 }}>😕</div>
-              <div
-                style={{
-                  fontWeight: 900,
-                  fontSize: 13,
-                  color: "#1F2937",
-                  marginTop: 4,
-                }}
-              >
-                Nggak ketemu pengajuan atas nama “{nama}”
-              </div>
-              <div style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
-                Coba cek lagi namanya, atau mungkin kamu belum ngajuin?
-              </div>
-              <a
-                href="/ajukan"
-                style={{
-                  display: "inline-block",
-                  marginTop: 10,
-                  background: "#F97316",
-                  color: "white",
-                  padding: "9px 16px",
-                  borderRadius: 999,
-                  fontWeight: 800,
-                  fontSize: 12,
-                  textDecoration: "none",
-                  boxShadow: "0 4px 12px rgba(249,115,22,.30)",
-                }}
-              >
-                📝 Ajukan Sekarang →
-              </a>
-            </div>
-          )}
-        </div>
+        </form>
       </div>
-
-      <style>{`input:focus{ border-color: #F97316 !important; background: white !important; box-shadow: 0 0 0 3px rgba(249,115,22,.20), inset 0 2px 6px rgba(0,0,0,.05) !important; }`}</style>
     </div>
-  );
-}
-
-export default function CekPage() {
-  return (
-    <Suspense>
-      <CekContent />
-    </Suspense>
   );
 }

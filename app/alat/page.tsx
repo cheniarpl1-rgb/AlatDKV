@@ -1,5 +1,4 @@
-// app/alat/page.tsx - KODE LENGKAP - Tata letak SAMA, warna disamain ke tema pastel + logo AlatDKV (oranye-hijau)
-
+// app/alat/page.tsx - FULL SUDAH BENER
 "use client";
 
 import Link from "next/link";
@@ -79,7 +78,7 @@ const ALAT = [
     kat: "tablet",
     label: "TABLET",
     desc: "Gambar Digital • Pen",
-    img: "https://images.unsplash.com/photo-1585792180666-f7347c490ee2?w=800&q=80",
+    img: "https://images.unsplash.com/photo-1586717799252-bd134ad00e26?w=800&q=80",
     stok: 5,
     total: 5,
     tag: "✅ 5 TERSEDIA",
@@ -90,7 +89,7 @@ const ALAT = [
     kat: "aksesoris",
     label: "AKSESORIS",
     desc: "Siap Pakai • Lab DKV",
-    img: "https://cdn.myportfolio.com/53cba559-1f77-45e0-b274-c3395a7efd13/9ff26c6a-05b7-4405-8848-580d1dabd739_rw_600.png?h=4a631ba2452c27546b95e044ab560a14",
+    img: "https://images.unsplash.com/photo-1500051638674-ff996a0ec29e?w=800&q=80",
     stok: 7,
     total: 7,
     tag: "✅ 7 TERSEDIA",
@@ -122,7 +121,6 @@ function AlatContent() {
 
   return (
     <div style={{ maxWidth: 1120, margin: "0 auto", padding: "8px 16px 24px" }}>
-      {/* ===== HERO - TATA LETAK SAMA, WARNA DISAMAIN KE TEMA ===== */}
       <div
         style={{
           display: "flex",
@@ -159,7 +157,6 @@ function AlatContent() {
             />
             LAB DKV • STOK REALTIME
           </div>
-          {/* Judul: nggak hitam pekat lagi, abu gelap lembut + gradasi oranye-hijau kayak logo */}
           <h1
             style={{
               margin: "14px 0 8px",
@@ -197,7 +194,6 @@ function AlatContent() {
             8 alat aktif, 48 unit siap pakai. Pilih alatnya, ajukan, tunggu ACC
             — beres, nggak ribet.
           </p>
-          {/* Search: border lembut, tombol oranye kayak logo */}
           <div
             style={{
               marginTop: 16,
@@ -276,7 +272,6 @@ function AlatContent() {
               🔍 Cek Status
             </Link>
           </div>
-          {/* Stats: angka abu gelap lembut, bukan hitam pekat */}
           <div
             style={{
               display: "flex",
@@ -310,7 +305,6 @@ function AlatContent() {
           </div>
         </div>
 
-        {/* Kanan hero: border lembut, badge oranye-hijau */}
         <div
           style={{
             width: 420,
@@ -384,7 +378,6 @@ function AlatContent() {
         </div>
       </div>
 
-      {/* ===== LAYOUT: kiri sidebar, kanan grid - SAMA ===== */}
       <div
         style={{
           display: "flex",
@@ -393,7 +386,6 @@ function AlatContent() {
           flexWrap: "wrap",
         }}
       >
-        {/* SIDEBAR: yang aktif oranye lembut, bukan hitam pekat */}
         <aside
           style={{
             width: 230,
@@ -403,7 +395,7 @@ function AlatContent() {
             border: "1px solid #E5E7EB",
             padding: "14px",
             position: "sticky",
-            top: 12,
+            top: 84,
             boxShadow: "0 6px 18px rgba(0,0,0,.05)",
           }}
         >
@@ -418,8 +410,7 @@ function AlatContent() {
               lineHeight: 1.4,
             }}
           >
-            URL berubah jadi{" "}
-            <b style={{ color: "#F97316" }}>/alat?kategori=kamera</b>
+            Pilih kategori alat yang mau kamu pinjam.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
             {kategoriList.map((k) => {
@@ -487,7 +478,6 @@ function AlatContent() {
           </div>
         </aside>
 
-        {/* KANAN: grid alat */}
         <div style={{ flex: 1, minWidth: 280 }}>
           <div
             style={{
@@ -522,10 +512,10 @@ function AlatContent() {
               display: "grid",
               gridTemplateColumns: "repeat(2,1fr)",
               gap: 16,
+              alignItems: "stretch",
             }}
           >
-            {list.map((a, i) => {
-              const isTinggi = a.id === "ring-light" || a.id === "tripod";
+            {list.map((a) => {
               return (
                 <article
                   key={a.id}
@@ -539,7 +529,7 @@ function AlatContent() {
                     display: "flex",
                     flexDirection: "column",
                     transition: "transform .2s, box-shadow .2s",
-                    marginTop: i % 2 === 1 ? 14 : 0,
+                    height: "100%",
                   }}
                 >
                   <div
@@ -547,6 +537,9 @@ function AlatContent() {
                       position: "relative",
                       background: "white",
                       borderBottom: "1px solid #E5E7EB",
+                      height: 190,
+                      flexShrink: 0,
+                      overflow: "hidden",
                     }}
                   >
                     <img
@@ -554,8 +547,8 @@ function AlatContent() {
                       alt={a.nama}
                       style={{
                         width: "100%",
-                        height: isTinggi ? 230 : 172,
-                        objectFit: isTinggi ? "contain" : "cover",
+                        height: "100%",
+                        objectFit: "cover",
                         background: "white",
                         display: "block",
                       }}
@@ -612,6 +605,7 @@ function AlatContent() {
                           fontWeight: 900,
                           color: "#1F2937",
                           lineHeight: 1.2,
+                          minHeight: 38,
                         }}
                       >
                         {a.nama}
@@ -621,6 +615,7 @@ function AlatContent() {
                           margin: "4px 0 0",
                           fontSize: 12,
                           color: "#6B7280",
+                          minHeight: 18,
                         }}
                       >
                         {a.desc}

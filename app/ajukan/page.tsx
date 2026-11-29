@@ -1,46 +1,123 @@
-// app/ajukan/page.tsx - KODE LENGKAP - RAPET, 2 KOLOM, NGGAK PANJANG KE BAWAH LAGI
-
 "use client";
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
 
 function AjukanContent() {
   const sp = useSearchParams();
-  const alatDariUrl = sp.get("alat") || "";
+  const petaAlat: Record<string, string> = {
+    "canon-2000d": "Kamera Canon EOS 2000D",
+    a6400: "Kamera A6400",
+    "led-panel": "Lampu LED Panel 2x",
+    "ring-light": "Ring Light 18 inch",
+    "rode-go": "Mikrofon Rode Wireless GO",
+    "boya-m1": "Mikrofon Boya M1",
+    "intuos-s": "Tablet Intuos S",
+    tripod: "Tripod",
+  };
+  const kodeDariUrl = sp.get("alat") || "";
+  const alatDariUrl = petaAlat[kodeDariUrl] || kodeDariUrl;
 
   const [nama, setNama] = useState("");
   const [kelas, setKelas] = useState("");
   const [alat, setAlat] = useState(alatDariUrl);
   const [tanggal, setTanggal] = useState("");
+  const [tanggalKembali, setTanggalKembali] = useState("");
   const [keperluan, setKeperluan] = useState("");
   const [sukses, setSukses] = useState(false);
   const [sudahPencet, setSudahPencet] = useState(false);
+  const [pesanError, setPesanError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const kurangNama = sudahPencet && !nama;
   const kurangKelas = sudahPencet && !kelas;
   const kurangAlat = sudahPencet && !alat;
   const kurangTanggal = sudahPencet && !tanggal;
+  const kurangKembali = sudahPencet && !tanggalKembali;
 
-  const terisi = [nama, kelas, alat, tanggal].filter(Boolean).length;
-  const persen = (terisi / 4) * 100;
+  const terisi = [nama, kelas, alat, tanggal, tanggalKembali].filter(
+    Boolean,
+  ).length;
+  const persen = (terisi / 5) * 100;
 
-  const kirim = (e: React.FormEvent) => {
+  const kirim = async (e: React.FormEvent) => {
     e.preventDefault();
     setSudahPencet(true);
-    if (!nama || !kelas || !alat || !tanggal) return;
-    const lama = JSON.parse(localStorage.getItem("pengajuan") || "[]");
-    const baru = {
-      id: Date.now(),
-      nama,
-      kelas,
-      alat,
-      tanggal,
-      keperluan,
-      status: "Menunggu",
-      createdAt: new Date().toISOString(),
-    };
-    localStorage.setItem("pengajuan", JSON.stringify([...lama, baru]));
+    setPesanError("");
+    if (!nama || !kelas || !alat || !tanggal || !tanggalKembali) return;
+
+    // 1. Tolak Sabtu / Minggu
+    const d = new Date(tanggal + "T00:00:00");
+    const hari = d.getDay(); // 0 = Minggu, 6 = Sabtu
+    if (hari === 0 || hari === 6) {
+      setPesanError(
+        "⛔ Nggak bisa pinjam Sabtu / Minggu. Lab tutup. Pilih Senin - Jumat ya!",
+      );
+      return;
+    }
+    const d2 = new Date(tanggalKembali + "T00:00:00");
+    if (d2.getDay() === 0 || d2.getDay() === 6) {
+      setPesanError("⛔ Tanggal kembali nggak boleh Sabtu / Minggu.");
+      return;
+    }
+
+    // 2. Maks 3 hari
+    const selisih = Math.ceil(
+      (d2.getTime() - d.getTime()) / (1000 * 60 * 60 * 24),
+    );
+    if (selisih < 0) {
+      setPesanError("⛔ Tanggal kembali harus setelah tanggal pinjam!");
+      return;
+    }
+    if (selisih > 3) {
+      setPesanError(
+        `⛔ Maks 3 hari pinjam! Kamu pilih ${selisih} hari. Kurangin tanggal kembalinya ya.`,
+      );
+      return;
+    }
+
+    setLoading(true);
+    // 3. Cek Maks 2 aktif / orang - dari Supabase
+    const { data: aktif, error: errCek } = await supabase
+      .from("peminjaman")
+      .select("id")
+      .eq("nama", nama.trim())
+      .in("status", ["Menunggu", "Disetujui", "Dipinjam"]);
+    if (!errCek && aktif && aktif.length >= 2) {
+      setPesanError(
+        `⛔ ${nama} udah punya ${aktif.length} pengajuan aktif. Maks 2 aktif / orang. Selesaikan dulu 1 baru ajukan lagi.`,
+      );
+      setLoading(false);
+      return;
+    }
+
+    // 4. Simpan ke Supabase - BUKAN localStorage lagi
+    const { error } = await supabase.from("peminjaman").insert([
+      {
+        nama: nama.trim(),
+        kelas: kelas.trim(),
+        alat,
+        tanggal,
+        tanggal_kembali: tanggalKembali,
+        keperluan,
+        status: "Menunggu",
+      },
+    ]);
+    setLoading(false);
+    if (error) {
+      setPesanError(
+        "❌ Gagal kirim: " +
+          error.message +
+          " - Cek nama tabel & kolom di Supabase!",
+      );
+      return;
+    }
     setSukses(true);
   };
 
@@ -147,7 +224,7 @@ function AjukanContent() {
           >
             Makasih, <b style={{ color: "#1F2937" }}>{nama}</b>! Pengajuan{" "}
             <b style={{ color: "#F97316" }}>{alat}</b> buat tanggal{" "}
-            <b>{tanggal}</b> udah masuk.
+            <b>{tanggal}</b> s/d <b>{tanggalKembali}</b> udah masuk.
           </p>
           <div
             style={{
@@ -166,7 +243,10 @@ function AjukanContent() {
               <b>Nama:</b> {nama} • <b>Kelas:</b> {kelas}
             </div>
             <div>
-              <b>Alat:</b> {alat} • <b>Tanggal:</b> {tanggal}
+              <b>Alat:</b> {alat}
+            </div>
+            <div>
+              <b>Tanggal:</b> {tanggal} → {tanggalKembali}
             </div>
           </div>
           <div
@@ -215,7 +295,6 @@ function AjukanContent() {
 
   return (
     <div style={{ maxWidth: 1120, margin: "0 auto", padding: "6px 16px 16px" }}>
-      {/* HERO - DIPENDEKIN: padding dikurangin, judul dikecilin dikit */}
       <div
         style={{
           display: "flex",
@@ -324,7 +403,6 @@ function AjukanContent() {
           flexWrap: "wrap",
         }}
       >
-        {/* KIRI - DIPENDEKIN JUGA */}
         <aside
           style={{
             width: 260,
@@ -344,7 +422,7 @@ function AjukanContent() {
             }}
           >
             <div style={{ fontWeight: 900, fontSize: 13, color: "#1F2937" }}>
-              Aturan Pinjam ⚠️
+              Aturan Pinjam ⚠
             </div>
             <div
               style={{
@@ -399,7 +477,11 @@ function AjukanContent() {
                 marginTop: 8,
               }}
             >
-              {["Canon 2000D", "A6400", "Ring Light"].map((x) => (
+              {[
+                "Kamera Canon EOS 2000D",
+                "Kamera A6400",
+                "Ring Light 18 inch",
+              ].map((x) => (
                 <button
                   key={x}
                   type="button"
@@ -416,14 +498,18 @@ function AjukanContent() {
                     color: "#1F2937",
                   }}
                 >
-                  {x} {alat === x ? "✓" : ""}
+                  {x === "Kamera Canon EOS 2000D"
+                    ? "Canon 2000D"
+                    : x === "Kamera A6400"
+                      ? "A6400"
+                      : "Ring Light"}{" "}
+                  {alat === x ? "✓" : ""}
                 </button>
               ))}
             </div>
           </div>
         </aside>
 
-        {/* KANAN: 1 KARTU, RAPET */}
         <form
           onSubmit={kirim}
           style={{
@@ -436,7 +522,6 @@ function AjukanContent() {
             overflow: "hidden",
           }}
         >
-          {/* Kepala kartu - rapet */}
           <div
             style={{
               background: "linear-gradient(90deg, #FFF7ED, #ECFDF5)",
@@ -452,7 +537,7 @@ function AjukanContent() {
             <div style={{ fontWeight: 900, fontSize: 14, color: "#1F2937" }}>
               📝 Form Pengajuan{" "}
               <span style={{ fontWeight: 600, fontSize: 12, color: "#6B7280" }}>
-                — {terisi}/4 udah keisi
+                — {terisi}/5 udah keisi
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -481,7 +566,6 @@ function AjukanContent() {
             </div>
           </div>
 
-          {/* Isi - gap cuma 10, padding 14 */}
           <div
             style={{
               padding: "14px 16px",
@@ -490,7 +574,6 @@ function AjukanContent() {
               gap: 10,
             }}
           >
-            {/* BARIS 1: Nama + Kelas SEJAJAR */}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 180 }}>
                 <label style={labelStyle}>👤 Nama Lengkap {badgeWajib}</label>
@@ -509,7 +592,7 @@ function AjukanContent() {
                       marginTop: 3,
                     }}
                   >
-                    ⚠️ Wajib diisi!
+                    ⚠ Wajib diisi!
                   </div>
                 )}
               </div>
@@ -532,7 +615,7 @@ function AjukanContent() {
                       marginTop: 3,
                     }}
                   >
-                    ⚠️ Wajib diisi!
+                    ⚠ Wajib diisi!
                   </div>
                 )}
               </div>
@@ -540,7 +623,6 @@ function AjukanContent() {
 
             <div style={{ height: 1, background: "#F3F4F6" }} />
 
-            {/* BARIS 2: Alat + Tanggal SEJAJAR */}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 180 }}>
                 <label style={labelStyle}>
@@ -574,7 +656,7 @@ function AjukanContent() {
                       marginTop: 3,
                     }}
                   >
-                    ⚠️ Pilih dulu!
+                    ⚠ Pilih dulu!
                   </div>
                 )}
               </div>
@@ -595,29 +677,53 @@ function AjukanContent() {
                       marginTop: 3,
                     }}
                   >
-                    ⚠️ Wajib dipilih!
+                    ⚠ Wajib dipilih!
                   </div>
                 )}
               </div>
             </div>
 
-            <div style={{ height: 1, background: "#F3F4F6" }} />
-
-            {/* BARIS 3: Keperluan - textarea dipendekin */}
-            <div>
-              <label style={labelStyle}>
-                📝 Buat apa alatnya? {badgeOpsional}
-              </label>
-              <textarea
-                value={keperluan}
-                onChange={(e) => setKeperluan(e.target.value)}
-                placeholder="Contoh: Buat syuting tugas DKV, 28 Nov..."
-                rows={2}
-                style={{ ...inputStyle(false), resize: "vertical" }}
-              />
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 180 }}>
+                <label style={labelStyle}>
+                  📅 Tanggal Kembali {badgeWajib}
+                </label>
+                <input
+                  type="date"
+                  value={tanggalKembali}
+                  onChange={(e) => setTanggalKembali(e.target.value)}
+                  style={inputStyle(kurangKembali)}
+                />
+                {kurangKembali && (
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "#DC2626",
+                      fontWeight: 700,
+                      marginTop: 3,
+                    }}
+                  >
+                    ⚠ Wajib dipilih!
+                  </div>
+                )}
+                <div style={{ fontSize: 11, color: "#6B7280", marginTop: 3 }}>
+                  Maks 3 hari, bukan Sabtu / Minggu.
+                </div>
+              </div>
+              <div style={{ flex: 1, minWidth: 180 }}>
+                <label style={labelStyle}>
+                  📝 Buat apa alatnya? {badgeOpsional}
+                </label>
+                <textarea
+                  value={keperluan}
+                  onChange={(e) => setKeperluan(e.target.value)}
+                  placeholder="Contoh: Buat syuting tugas DKV, 28 Nov..."
+                  rows={2}
+                  style={{ ...inputStyle(false), resize: "vertical" }}
+                />
+              </div>
             </div>
 
-            {/* Ringkasan 1 baris aja, nggak 2 baris lagi */}
             <div
               style={{
                 background: "#FFFBEB",
@@ -630,24 +736,42 @@ function AjukanContent() {
             >
               <b style={{ color: "#1F2937" }}>📋 Cek:</b> {nama || "Nama ⬜"} •{" "}
               {kelas || "Kelas ⬜"} • {alat || "Alat ⬜"} •{" "}
-              {tanggal || "Tanggal ⬜"}
+              {tanggal || "Tanggal ⬜"} → {tanggalKembali || "Kembali ⬜"}
             </div>
+
+            {pesanError && (
+              <div
+                style={{
+                  background: "#FEF2F2",
+                  border: "1px solid #FECACA",
+                  borderRadius: 10,
+                  padding: "10px 12px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#DC2626",
+                  lineHeight: 1.5,
+                }}
+              >
+                {pesanError}
+              </div>
+            )}
 
             <button
               type="submit"
+              disabled={loading}
               style={{
-                background: "#F97316",
+                background: loading ? "#9CA3AF" : "#F97316",
                 color: "white",
                 border: "none",
                 padding: "12px",
                 borderRadius: 999,
                 fontWeight: 900,
                 fontSize: 14,
-                cursor: "pointer",
+                cursor: loading ? "wait" : "pointer",
                 boxShadow: "0 5px 12px rgba(249,115,22,.30)",
               }}
             >
-              Kirim Pengajuan →
+              {loading ? "Mengirim..." : "Kirim Pengajuan →"}
             </button>
             <p
               style={{

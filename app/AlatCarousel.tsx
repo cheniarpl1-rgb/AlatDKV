@@ -183,6 +183,7 @@ export default function AlatCarousel({ list }: { list: any[] }) {
           paddingTop: 6,
           paddingLeft: 4,
           scrollbarWidth: "none",
+          alignItems: "stretch",
         }}
       >
         {list.map((a: any, i: number) => {
@@ -202,11 +203,13 @@ export default function AlatCarousel({ list }: { list: any[] }) {
                 border: "2px solid #1A1443",
                 borderRadius: 24,
                 overflow: "hidden",
-                display: "block",
+                display: "flex",
+                flexDirection: "column",
+                height: 390,
                 boxShadow: "4px 4px 0 #1A1443",
               }}
             >
-              <div style={{ position: "relative" }}>
+              <div style={{ position: "relative", flexShrink: 0 }}>
                 <img
                   src={gambarAlat(a.kategori, a.nama)}
                   alt={a.nama}
@@ -241,6 +244,7 @@ export default function AlatCarousel({ list }: { list: any[] }) {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
+                      flexShrink: 0,
                     }}
                   >
                     {iconAlat(a.kategori, a.nama)}
@@ -259,8 +263,22 @@ export default function AlatCarousel({ list }: { list: any[] }) {
                   </span>
                 </div>
               </div>
-              <div style={{ padding: 16 }}>
-                <b style={{ fontSize: 18, display: "block", lineHeight: 1.3 }}>
+              <div
+                style={{
+                  padding: 16,
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                }}
+              >
+                <b
+                  style={{
+                    fontSize: 18,
+                    display: "block",
+                    lineHeight: 1.3,
+                    minHeight: 48,
+                  }}
+                >
                   {a.nama}
                 </b>
                 <div
@@ -270,6 +288,7 @@ export default function AlatCarousel({ list }: { list: any[] }) {
                     fontWeight: 600,
                     marginTop: 6,
                     lineHeight: 1.6,
+                    minHeight: 38,
                   }}
                 >
                   📦 Stok <b style={{ color: "#1A1443" }}>{a.stok} unit</b> •{" "}
@@ -282,7 +301,7 @@ export default function AlatCarousel({ list }: { list: any[] }) {
                   style={{
                     display: "block",
                     textAlign: "center",
-                    marginTop: 12,
+                    marginTop: "auto",
                     background: "#1A1443",
                     color: "white",
                     padding: "11px",

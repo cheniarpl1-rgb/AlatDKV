@@ -1,8 +1,12 @@
-// app/admin/page.tsx - KODE LENGKAP - Kartu dibikin MENARIK, isi tetep lengkap
-
 "use client";
 
 import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
 
 type Pengajuan = {
   id: number;
@@ -10,6 +14,7 @@ type Pengajuan = {
   kelas: string;
   alat: string;
   tanggal: string;
+  tanggal_kembali?: string;
   keperluan?: string;
   status: string;
   createdAt?: string;
@@ -18,26 +23,64 @@ type Pengajuan = {
 export default function AdminPage() {
   const [semua, setSemua] = useState<Pengajuan[]>([]);
   const [filter, setFilter] = useState("Semua");
+  const [loading, setLoading] = useState(true);
+  // Popup hapus cantik - gantiin confirm()
+  const [hapusId, setHapusId] = useState<number | null>(null);
+  const [hapusNama, setHapusNama] = useState("");
+
+  const ambilData = async () => {
+    const { data, error } = await supabase
+      .from("peminjaman")
+      .select("*")
+      .order("id", { ascending: false });
+    if (!error && data) setSemua(data as Pengajuan[]);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const data = JSON.parse(localStorage.getItem("pengajuan") || "[]");
-    setSemua(data);
+    ambilData();
   }, []);
 
-  const simpan = (baru: Pengajuan[]) => {
-    setSemua(baru);
-    localStorage.setItem("pengajuan", JSON.stringify(baru));
+  const ubahStatus = async (id: number, status: string) => {
+    const { error } = await supabase
+      .from("peminjaman")
+      .update({ status })
+      .eq("id", id);
+    if (!error) {
+      setSemua(semua.map((p) => (p.id === id ? { ...p, status } : p)));
+    } else {
+      alert("Gagal update: " + error.message);
+    }
   };
 
-  const ubahStatus = (id: number, status: string) => {
-    const baru = semua.map((p) => (p.id === id ? { ...p, status } : p));
-    simpan(baru);
+  // Buka popup, bukan confirm() browser
+  const tanyaHapus = (p: Pengajuan) => {
+    setHapusId(p.id);
+    setHapusNama(`${p.nama} - ${p.alat}`);
   };
 
-  const hapus = (id: number) => {
-    if (!confirm("Yakin mau hapus pengajuan ini?")) return;
-    simpan(semua.filter((p) => p.id !== id));
+  const hapusBeneran = async () => {
+    if (hapusId === null) return;
+    const { error } = await supabase
+      .from("peminjaman")
+      .delete()
+      .eq("id", hapusId);
+    if (!error) setSemua(semua.filter((p) => p.id !== hapusId));
+    setHapusId(null);
   };
+
+  // Terlambat = udah lewat tanggal kembali tapi status masih Dipinjam / Di-ACC
+  const isTerlambat = (p: Pengajuan) => {
+    if (!p.tanggal_kembali) return false;
+    if (p.status !== "Dipinjam" && p.status !== "Di-ACC") return false;
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+    const kembali = new Date(p.tanggal_kembali + "T00:00:00");
+    return hariIni.getTime() > kembali.getTime();
+  };
+
+  const statusTampil = (p: Pengajuan) =>
+    isTerlambat(p) ? "Terlambat" : p.status;
 
   const total = semua.length;
   const menunggu = semua.filter((p) => p.status === "Menunggu").length;
@@ -46,17 +89,14 @@ export default function AdminPage() {
   ).length;
   const dikembalikan = semua.filter((p) => p.status === "Dikembalikan").length;
   const ditolak = semua.filter((p) => p.status === "Ditolak").length;
-  const terlambat = semua.filter((p) => p.status === "Terlambat").length;
+  const terlambat = semua.filter((p) => isTerlambat(p)).length;
 
   const tampil = semua.filter((p) => {
     if (filter === "Semua") return true;
-    if (filter === "Menunggu") return p.status === "Menunggu";
+    if (filter === "Terlambat") return isTerlambat(p);
     if (filter === "Dipinjam")
       return p.status === "Dipinjam" || p.status === "Di-ACC";
-    if (filter === "Dikembalikan") return p.status === "Dikembalikan";
-    if (filter === "Ditolak") return p.status === "Ditolak";
-    if (filter === "Terlambat") return p.status === "Terlambat";
-    return true;
+    return p.status === filter;
   });
 
   const badgeStatus = (status: string) => {
@@ -75,7 +115,6 @@ export default function AdminPage() {
 
   return (
     <div style={{ maxWidth: 1120, margin: "0 auto", padding: "6px 16px 16px" }}>
-      {/* HERO - SAMA */}
       <div
         style={{
           display: "flex",
@@ -195,7 +234,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* 4 KARTU STATISTIK - DIBIKIN MENARIK, ISI SAMA PERSIS */}
       <div
         style={{
           display: "grid",
@@ -239,7 +277,7 @@ export default function AdminPage() {
             warnaAngka: "#1D4ED8",
           },
           {
-            icon: "⚠️",
+            icon: "⚠",
             judul: "Terlambat!",
             desc: "Lewat tanggal kembali!",
             angka: terlambat,
@@ -263,7 +301,6 @@ export default function AdminPage() {
               overflow: "hidden",
             }}
           >
-            {/* Garis atas gradasi - bikin kartu langsung keliatan berwarna */}
             <div style={{ height: 5, background: s.gradasi }} />
             <div
               style={{
@@ -274,7 +311,6 @@ export default function AdminPage() {
               }}
             >
               <div>
-                {/* Ikon di dalem lingkaran warna, gede */}
                 <div
                   style={{
                     width: 44,
@@ -304,7 +340,6 @@ export default function AdminPage() {
                   {s.desc}
                 </div>
               </div>
-              {/* Angka gede + berwarna, bukan item polos lagi */}
               <span
                 style={{
                   fontSize: 34,
@@ -317,7 +352,6 @@ export default function AdminPage() {
                 {s.angka}
               </span>
             </div>
-            {/* Bar bawah kecil - nunjukin proporsi, biar hidup */}
             <div
               style={{
                 margin: "10px 16px 0",
@@ -340,7 +374,6 @@ export default function AdminPage() {
         ))}
       </div>
 
-      {/* FILTER - DIBIKIN BERWARNA JUGA, ISI TETEP 6 */}
       <div
         style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
       >
@@ -388,7 +421,7 @@ export default function AdminPage() {
           {
             label: "Terlambat",
             angka: terlambat,
-            icon: "⚠️",
+            icon: "⚠",
             aktifBg: "linear-gradient(90deg, #7C3AED, #C084FC)",
             pasifBg: "#F5F3FF",
             pasifBorder: "#DDD6FE",
@@ -420,7 +453,6 @@ export default function AdminPage() {
         })}
       </div>
 
-      {/* LIST / EMPTY - KARTU NONJOL + MENARIK */}
       <div
         style={{
           background: "white",
@@ -436,7 +468,19 @@ export default function AdminPage() {
             background: "linear-gradient(90deg, #F97316, #059669, #2563EB)",
           }}
         />
-        {tampil.length === 0 ? (
+        {loading ? (
+          <div
+            style={{
+              padding: "28px 20px",
+              textAlign: "center",
+              color: "#6B7280",
+              fontSize: 13,
+              fontWeight: 700,
+            }}
+          >
+            ⏳ Lagi ngambil data dari Supabase...
+          </div>
+        ) : tampil.length === 0 ? (
           <div
             style={{
               padding: "28px 20px",
@@ -494,7 +538,8 @@ export default function AdminPage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column" }}>
             {tampil.map((p) => {
-              const b = badgeStatus(p.status);
+              const st = statusTampil(p);
+              const b = badgeStatus(st);
               return (
                 <div
                   key={p.id}
@@ -512,7 +557,6 @@ export default function AdminPage() {
                   <div
                     style={{ flex: 1, minWidth: 220, display: "flex", gap: 10 }}
                   >
-                    {/* Avatar huruf pertama - biar listnya nggak polos */}
                     <span
                       style={{
                         width: 38,
@@ -559,7 +603,7 @@ export default function AdminPage() {
                             borderRadius: 999,
                           }}
                         >
-                          {p.status}
+                          {st}
                         </span>
                         <span style={{ fontSize: 11, color: "#9CA3AF" }}>
                           🏫 {p.kelas}
@@ -575,7 +619,19 @@ export default function AdminPage() {
                       >
                         <div>
                           🎬 <b>{p.alat}</b> • 📅 {p.tanggal}
+                          {p.tanggal_kembali ? ` → ${p.tanggal_kembali}` : ""}
                         </div>
+                        {p.tanggal_kembali && (
+                          <div
+                            style={{
+                              color: isTerlambat(p) ? "#DC2626" : "#047857",
+                              fontWeight: 700,
+                            }}
+                          >
+                            ↩ Harus kembali: {p.tanggal_kembali}
+                            {isTerlambat(p) ? " • ⚠ TERLAMBAT!" : ""}
+                          </div>
+                        )}
                         {p.keperluan && (
                           <div style={{ color: "#6B7280" }}>
                             📝 {p.keperluan}
@@ -628,7 +684,7 @@ export default function AdminPage() {
                         cursor: "pointer",
                       }}
                     >
-                      ↩️ Kembali
+                      ↩ Kembali
                     </button>
                     <button
                       onClick={() => ubahStatus(p.id, "Ditolak")}
@@ -646,7 +702,7 @@ export default function AdminPage() {
                       ❌ Tolak
                     </button>
                     <button
-                      onClick={() => hapus(p.id)}
+                      onClick={() => tanyaHapus(p)}
                       style={{
                         background: "white",
                         color: "#DC2626",
@@ -667,6 +723,92 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      {/* POPUP HAPUS CANTIK - gantiin confirm() browser */}
+      {hapusId !== null && (
+        <div
+          onClick={() => setHapusId(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,.45)",
+            display: "grid",
+            placeItems: "center",
+            zIndex: 999,
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "white",
+              borderRadius: 20,
+              padding: "22px 20px",
+              maxWidth: 380,
+              width: "100%",
+              textAlign: "center",
+              boxShadow: "0 20px 40px rgba(0,0,0,.25)",
+            }}
+          >
+            <div style={{ fontSize: 36 }}>🗑️</div>
+            <div
+              style={{
+                fontWeight: 900,
+                fontSize: 17,
+                color: "#1F2937",
+                marginTop: 8,
+              }}
+            >
+              Yakin mau hapus?
+            </div>
+            <p
+              style={{
+                margin: "6px 0 0",
+                fontSize: 13,
+                color: "#6B7280",
+                lineHeight: 1.5,
+              }}
+            >
+              Pengajuan <b style={{ color: "#1F2937" }}>{hapusNama}</b> bakal
+              hilang permanen dan nggak bisa dibalikin.
+            </p>
+            <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+              <button
+                onClick={() => setHapusId(null)}
+                style={{
+                  flex: 1,
+                  background: "white",
+                  border: "1px solid #E5E7EB",
+                  padding: "10px",
+                  borderRadius: 999,
+                  fontWeight: 800,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  color: "#1F2937",
+                }}
+              >
+                Batal
+              </button>
+              <button
+                onClick={hapusBeneran}
+                style={{
+                  flex: 1,
+                  background: "#DC2626",
+                  color: "white",
+                  border: "none",
+                  padding: "10px",
+                  borderRadius: 999,
+                  fontWeight: 900,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

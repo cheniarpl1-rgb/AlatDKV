@@ -1,5 +1,3 @@
-// app/layout.tsx - KODE LENGKAP - Yang aktif nonjol + warnanya GANTI jadi pekat, beda dari warna aslinya
-
 "use client";
 
 import "./globals.css";
@@ -67,32 +65,31 @@ export default function RootLayout({
               }}
             >
               <span style={{ paddingRight: 40 }}>
-                🎯 MAKS 2 AKTIF / ORANG &nbsp;&nbsp; 🗓️ MAKS 3 HARI PINJAM
+                🎯 MAKS 2 AKTIF / ORANG &nbsp;&nbsp; 🗓 MAKS 3 HARI PINJAM
                 &nbsp;&nbsp; 🚫 BUKAN SABTU / MINGGU &nbsp;&nbsp; ✨ AJUKAN 30
                 DETIK! &nbsp;&nbsp; 📷 STOK REALTIME! &nbsp;&nbsp; 📷 KAMERA
-                &nbsp;&nbsp; 💡 LAMPU &nbsp;&nbsp; 🎙️ MIC &nbsp;&nbsp; ✏️ TABLET
-                &nbsp;&nbsp; ✏️ TABLET &nbsp;&nbsp; 🎯 MAKS 2 AKTIF / ORANG
+                &nbsp;&nbsp; 💡 LAMPU &nbsp;&nbsp; 🎙 MIC &nbsp;&nbsp; ✏ TABLET
+                &nbsp;&nbsp; ✏ TABLET &nbsp;&nbsp; 🎯 MAKS 2 AKTIF / ORANG
                 &nbsp;&nbsp;
               </span>
               <span style={{ paddingRight: 40 }}>
-                🎯 MAKS 2 AKTIF / ORANG &nbsp;&nbsp; 🗓️ MAKS 3 HARI PINJAM
+                🎯 MAKS 2 AKTIF / ORANG &nbsp;&nbsp; 🗓 MAKS 3 HARI PINJAM
                 &nbsp;&nbsp; 🚫 BUKAN SABTU / MINGGU &nbsp;&nbsp; ✨ AJUKAN 30
                 DETIK! &nbsp;&nbsp; 📷 STOK REALTIME! &nbsp;&nbsp; 📷 KAMERA
-                &nbsp;&nbsp; 💡 LAMPU &nbsp;&nbsp; 🎙️ MIC &nbsp;&nbsp; ✏️ TABLET
-                &nbsp;&nbsp; ✏️ TABLET &nbsp;&nbsp; 🎯 MAKS 2 AKTIF / ORANG
+                &nbsp;&nbsp; 💡 LAMPU &nbsp;&nbsp; 🎙 MIC &nbsp;&nbsp; ✏ TABLET
+                &nbsp;&nbsp; ✏ TABLET &nbsp;&nbsp; 🎯 MAKS 2 AKTIF / ORANG
                 &nbsp;&nbsp;
               </span>
             </div>
           </div>
 
-          {/* Navbar */}
+          {/* Navbar - SUDAH DIBENERIN: nggak sticky lagi, jadi nggak nutupin konten */}
           <div
             style={{
               maxWidth: 1080,
               margin: "14px auto 0",
               padding: "0 14px",
-              position: "sticky",
-              top: 10,
+              position: "relative",
               zIndex: 50,
             }}
           >
@@ -129,32 +126,27 @@ export default function RootLayout({
                   justifyContent: "flex-end",
                 }}
               >
-                {/* Beranda: biasa kuning muda, aktif jadi oren pekat */}
                 <Link href="/" style={gayaTombol("/", "#FACC15", "#EA580C")}>
                   • Beranda {aktif("/") ? "✓" : ""}
                 </Link>
-                {/* Alat: biasa ungu muda, aktif jadi ungu pekat */}
                 <Link
                   href="/alat"
                   style={gayaTombol("/alat", "#EDE9FE", "#7C3AED")}
                 >
                   📷 Alat {aktif("/alat") ? "✓" : ""}
                 </Link>
-                {/* Ajukan: biasa pink muda, aktif jadi pink pekat */}
                 <Link
                   href="/ajukan"
                   style={gayaTombol("/ajukan", "#FCE7F3", "#DB2777")}
                 >
                   ✨ Ajukan {aktif("/ajukan") ? "✓" : ""}
                 </Link>
-                {/* Cek Status: biasa biru muda, aktif jadi biru pekat */}
                 <Link
                   href="/cek"
                   style={gayaTombol("/cek", "#BAE6FD", "#0284C7")}
                 >
                   🔍 Cek Status {aktif("/cek") ? "✓" : ""}
                 </Link>
-                {/* Admin: biasa hijau muda, aktif jadi hijau pekat */}
                 <Link
                   href="/admin"
                   style={gayaTombol("/admin", "#BBF7D0", "#059669")}
