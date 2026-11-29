@@ -89,7 +89,7 @@ const ALAT = [
     kat: "aksesoris",
     label: "AKSESORIS",
     desc: "Siap Pakai • Lab DKV",
-    img: "https://images.unsplash.com/photo-1500051638674-ff996a0ec29e?w=800&q=80",
+    img: "https://otnlife.com/wp-content/uploads/2021/11/lukas-vanatko-4LFdfif3FvE-unsplash-1280x720.jpg",
     stok: 7,
     total: 7,
     tag: "✅ 7 TERSEDIA",

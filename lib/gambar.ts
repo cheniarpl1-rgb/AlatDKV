@@ -3,10 +3,14 @@
 export function gambarAlat(kategori: string, nama: string) {
   const n = nama.toLowerCase();
 
+  // ===== TRIPOD - CUMA INI YANG DIGANTI =====
+  if (n.includes("tripod"))
+    return "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Tripod.jpg/800px-Tripod.jpg";
+
   // ===== KAMERA - foto kamera beneran =====
   if (n.includes("canon") || n.includes("2000d"))
     return "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800&auto=format&fit=crop";
-  if (n.includes("sony") || n.includes("a6400"))
+  if (n.includes("【entity-sony¦canonical_name=sony】") || n.includes("a6400"))
     return "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?q=80&w=800&auto=format&fit=crop";
   if (n.includes("【entity-nikon¦canonical_name=nikon】"))
     return "https://images.unsplash.com/photo-1512790182412-b19e6d62bc39?q=80&w=800&auto=format&fit=crop";
@@ -49,9 +53,7 @@ export function gambarAlat(kategori: string, nama: string) {
   if (n.includes("ipad"))
     return "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?q=80&w=800&auto=format&fit=crop";
 
-  // ===== AKSESORIS - foto tripod beneran, BUKAN jam / lampu studio =====
-  if (n.includes("tripod"))
-    return "https://www.cnkingjoy.com/pro_img/pro_shop/pro_pic/S_VT-910_1.jpg";
+  // ===== AKSESORIS LAINNYA =====
   if (
     n.includes("memory") ||
     n.includes("memori") ||
@@ -92,14 +94,14 @@ export function iconAlat(kategori: string, nama: string) {
     n.includes("rode") ||
     n.includes("boya")
   )
-    return "🎙️";
+    return "🎙";
   if (n.includes("tablet") || n.includes("intuos") || n.includes("wacom"))
-    return "✏️";
+    return "✏";
   if (n.includes("tripod")) return "🦵";
   if (n.includes("tas")) return "🎒";
   if (kategori === "kamera") return "📷";
   if (kategori === "pencahayaan") return "💡";
-  if (kategori === "audio") return "🎙️";
-  if (kategori === "tablet") return "✏️";
+  if (kategori === "audio") return "🎙";
+  if (kategori === "tablet") return "✏";
   return "🎒";
 }

@@ -51,10 +51,26 @@ const ALAT = [
     img: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&q=80",
     stok: 10,
   },
+  {
+    id: "intuos-s",
+    nama: "Tablet Intuos S",
+    kat: "Tablet",
+    desc: "Gambar Digital • Pen",
+    img: "https://images.unsplash.com/photo-1586717799252-bd134ad00e26?w=800&q=80",
+    stok: 5,
+  },
+  {
+    id: "tripod",
+    nama: "Tripod",
+    kat: "Aksesoris",
+    desc: "Siap Pakai • Lab DKV",
+    img: "https://otnlife.com/wp-content/uploads/2021/11/lukas-vanatko-4LFdfif3FvE-unsplash-1280x720.jpg",
+    stok: 7,
+  },
 ];
 
 export default function Beranda() {
-  const tampil = ALAT.slice(0, 6);
+  const tampil = ALAT.slice(0, 8);
   return (
     <div
       style={{
